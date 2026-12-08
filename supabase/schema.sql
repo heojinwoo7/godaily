@@ -46,3 +46,13 @@ create trigger diaries_updated_at
   before update on diaries
   for each row
   execute function update_updated_at();
+
+-- 로그인 시도 기록: 비밀번호 마구 넣기 제한용 (2026-12-09)
+create table if not exists login_attempts (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now()
+);
+alter table login_attempts enable row level security;
+grant select, insert on login_attempts to anon;
+create policy "Add attempts" on login_attempts for insert to anon with check (true);
+create policy "Read attempts" on login_attempts for select to anon using (true);

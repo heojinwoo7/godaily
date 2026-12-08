@@ -2,7 +2,58 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { AUTH_COOKIE, isValidToken } from "@/lib/auth";
+import { insertLine } from "@/lib/record";
 import type { DiaryBlock } from "@/types/diary";
+
+// 서버 액션은 주소를 몰라도 직접 부를 수 있어 하나하나 확인한다.
+async function requireAuth() {
+  if (!isValidToken((await cookies()).get(AUTH_COOKIE)?.value)) {
+    throw new Error("로그인이 필요합니다");
+  }
+}
+
+export async function addRecord(date: string, time: string, text: string) {
+  await requireAuth();
+  const body = text.replace(/\s+/g, " ").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) || !body) {
+    throw new Error("날짜, 시각, 내용을 확인해 주세요");
+  }
+  const line = `${time} ${body}`;
+  const start = new Date(`${date}T00:00:00+09:00`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("diaries")
+    .select("id, memo")
+    .eq("entry_type", "free")
+    .gte("created_at", start.toISOString())
+    .lt("created_at", end.toISOString())
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (error) throw new Error(error.message);
+
+  const existing = data[0];
+  const { error: saveError } = existing
+    ? await supabase
+        .from("diaries")
+        .update({ memo: insertLine(existing.memo ?? "", line) })
+        .eq("id", existing.id)
+    : await supabase.from("diaries").insert({
+        content: "",
+        memo: line,
+        reflections: [],
+        entry_type: "free",
+        created_at: `${date}T12:00:00Z`,
+      });
+  if (saveError) throw new Error(saveError.message);
+
+  revalidatePath("/");
+  revalidatePath("/journal");
+  if (existing) revalidatePath(`/diary/${existing.id}`);
+}
 
 export async function createDiary(
   content: string,
@@ -10,6 +61,7 @@ export async function createDiary(
   date?: string,
   blocks?: DiaryBlock[]
 ) {
+  await requireAuth();
   const supabase = await createClient();
   const insertData: Record<string, unknown> = blocks
     ? { content: "", reflections: [], blocks }
@@ -28,6 +80,7 @@ export async function updateDiary(
   reflections: string[],
   blocks?: DiaryBlock[]
 ) {
+  await requireAuth();
   const supabase = await createClient();
   const updateData: Record<string, unknown> = blocks
     ? { content: "", reflections: [], blocks }
@@ -46,6 +99,7 @@ export async function createFreeDiary(
   memo: string,
   date?: string
 ) {
+  await requireAuth();
   const supabase = await createClient();
   const insertData: Record<string, unknown> = {
     content,
@@ -63,6 +117,7 @@ export async function createFreeDiary(
 }
 
 export async function updateFreeDiary(id: string, content: string, memo: string) {
+  await requireAuth();
   const supabase = await createClient();
   const { error } = await supabase
     .from("diaries")
@@ -75,6 +130,7 @@ export async function updateFreeDiary(id: string, content: string, memo: string)
 }
 
 export async function deleteDiary(id: string) {
+  await requireAuth();
   const supabase = await createClient();
   const { error } = await supabase.from("diaries").delete().eq("id", id);
   if (error) throw new Error(error.message);
@@ -83,6 +139,7 @@ export async function deleteDiary(id: string) {
 }
 
 export async function getDiaries() {
+  await requireAuth();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("diaries")
@@ -93,6 +150,7 @@ export async function getDiaries() {
 }
 
 export async function getFreeDiaries() {
+  await requireAuth();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("diaries")
@@ -104,6 +162,7 @@ export async function getFreeDiaries() {
 }
 
 export async function getDiary(id: string) {
+  await requireAuth();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("diaries")
@@ -158,6 +217,7 @@ function matchesAll(text: string, terms: string[]): boolean {
 }
 
 export async function searchDiaries(query: string): Promise<SearchMatch[]> {
+  await requireAuth();
   const q = query.trim();
   if (!q) return [];
   const terms = q.split(/\s+/).filter(Boolean);

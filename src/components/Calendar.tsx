@@ -17,6 +17,7 @@ import {
   subMonths,
 } from "date-fns";
 import { ko } from "date-fns/locale";
+import QuickRecord from "@/components/QuickRecord";
 
 interface DiaryBlock {
   content: string;
@@ -75,6 +76,8 @@ export default function Calendar({ diaries }: { diaries: DiaryEntry[] }) {
       format(new Date(d.created_at), "yyyy-MM-dd") ===
       format(selectedDate, "yyyy-MM-dd")
   );
+
+  const freeDiary = selectedDiaries.find((d) => d.entry_type === "free");
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -204,7 +207,9 @@ export default function Calendar({ diaries }: { diaries: DiaryEntry[] }) {
             <button
               onClick={() =>
                 router.push(
-                  `/write?date=${format(selectedDate, "yyyy-MM-dd")}&type=free`
+                  freeDiary
+                    ? `/diary/${freeDiary.id}/edit`
+                    : `/write?date=${format(selectedDate, "yyyy-MM-dd")}&type=free`
                 )
               }
               className="flex items-center gap-1 rounded-full bg-brand px-3.5 py-1.5 text-xs font-semibold text-brand-foreground shadow-sm transition-all hover:opacity-90 active:scale-95"
@@ -247,6 +252,8 @@ export default function Calendar({ diaries }: { diaries: DiaryEntry[] }) {
             </button>
           </div>
         </div>
+
+        <QuickRecord date={format(selectedDate, "yyyy-MM-dd")} />
 
         {selectedDiaries.length === 0 ? (
           <div className="flex min-h-[180px] flex-col items-center justify-center rounded-2xl border border-dashed border-border p-8 text-center lg:min-h-[360px]">

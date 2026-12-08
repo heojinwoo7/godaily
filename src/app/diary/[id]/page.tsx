@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { getDiary } from "@/lib/actions";
 import DeleteButton from "@/components/DeleteButton";
+import QuickRecord from "@/components/QuickRecord";
 import type { DiaryBlock } from "@/types/diary";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,14 @@ export default async function DiaryDetailPage({
           수정
         </Link>
       </div>
+
+      {diary.entry_type === "free" && (
+        <QuickRecord
+          date={new Date(diary.created_at).toLocaleDateString("en-CA", {
+            timeZone: "Asia/Seoul",
+          })}
+        />
+      )}
 
       {/* 내용 */}
       <article>

@@ -12,6 +12,8 @@ const NAV = [
 export default function SiteHeader() {
   const pathname = usePathname();
 
+  if (pathname === "/login") return null;
+
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 

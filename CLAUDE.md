@@ -42,3 +42,5 @@ src/
 ## 환경변수
 - `NEXT_PUBLIC_SUPABASE_URL` - Supabase 프로젝트 URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase Anonymous Key
+- `SITE_PASSWORD` - 사이트 잠금 비밀번호 (저장소가 공개라 값은 코드에 적지 않는다)
+- `SESSION_SECRET` - 로그인 쿠키 서명용 임의 문자열
