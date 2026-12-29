@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const NAV = [
   { href: "/", label: "홈" },
   { href: "/journal", label: "일기" },
+  { href: "/plan", label: "계획" },
   { href: "/search", label: "검색" },
 ];
 

@@ -56,3 +56,20 @@ alter table login_attempts enable row level security;
 grant select, insert on login_attempts to anon;
 create policy "Add attempts" on login_attempts for insert to anon with check (true);
 create policy "Read attempts" on login_attempts for select to anon using (true);
+
+-- 계획 (2026-12-29): 일기와 따로 둔다.
+-- 서버가 보내는 열쇠(x-godaily-key)가 맞을 때만 열린다. anon key만으로는 못 읽고 못 쓴다.
+-- <열쇠의 sha256> 자리에는 실행할 때 값을 넣고, 저장소에는 적지 않는다.
+create table if not exists plans (
+  id uuid default gen_random_uuid() primary key,
+  text text not null,
+  slot text not null default 'today' check (slot in ('today','week','later')),
+  due date,
+  done_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table plans enable row level security;
+grant select, insert, update, delete on plans to anon;
+create policy "Server key only" on plans for all to anon
+  using (encode(sha256(convert_to(coalesce(current_setting('request.headers', true)::json ->> 'x-godaily-key', ''), 'UTF8')), 'hex') = '<열쇠의 sha256>')
+  with check (encode(sha256(convert_to(coalesce(current_setting('request.headers', true)::json ->> 'x-godaily-key', ''), 'UTF8')), 'hex') = '<열쇠의 sha256>');
