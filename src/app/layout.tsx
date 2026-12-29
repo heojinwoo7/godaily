@@ -11,12 +11,17 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   title: "Godaily",
   description: "나만의 일기",
+  appleWebApp: { capable: true, title: "Godaily", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#fafaf9",
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafaf9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0a09" },
+  ],
 };
 
 export default function RootLayout({
